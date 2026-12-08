@@ -1,10 +1,14 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import Link from 'next/link'
 import { BarChart3, CalendarClock, Check, Download, LineChart, Settings2, Wrench } from 'lucide-react'
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
+import { Select } from '@/components/ui/select'
+import { Table, TBody, TD, TH, THead, TR } from '@/components/ui/table'
+import { StatusBadge } from '@/components/ui/badge'
 import { Kpi } from '@/components/dashboard/kpi'
 import { useRole } from '@/components/role-context'
 import { apiRequest } from '@/lib/api-client'
@@ -18,6 +22,7 @@ type Summary = {
   assignedTickets?: number
 }
 type ReportData = { summary: Summary | null; equipment: ApiEquipment[]; tickets: ApiTicket[]; requests: ApiRequest[]; schedules: ApiSchedule[] }
+type EngineerOption = { id: string; name: string; organization: 'Biman' | 'NGGL' }
 type Bucket = { label: string; start: number; end: number }
 
 const DAY = 86_400_000
@@ -66,6 +71,8 @@ export function ReportsPage() {
   const { role } = useRole()
   const [days, setDays] = useState(90)
   const [data, setData] = useState<ReportData>({ summary: null, equipment: [], tickets: [], requests: [], schedules: [] })
+  const [engineers, setEngineers] = useState<EngineerOption[]>([])
+  const [selectedEngineerId, setSelectedEngineerId] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const isEngineer = role === 'Engineer'
@@ -78,8 +85,9 @@ export function ReportsPage() {
       fetchAllPages<ApiTicket>('tickets'),
       isEngineer ? Promise.resolve([]) : fetchAllPages<ApiRequest>('requests'),
       isEngineer ? Promise.resolve([]) : apiRequest<ApiSchedule[]>('maintenance-schedules'),
+      isEngineer ? Promise.resolve([]) : fetchAllPages<EngineerOption>('users/engineers'),
     ] as const)
-    const [summary, equipment, tickets, requests, schedules] = results
+    const [summary, equipment, tickets, requests, schedules, engineersResult] = results
     setData({
       summary: summary.status === 'fulfilled' ? summary.value : null,
       equipment: equipment.status === 'fulfilled' ? equipment.value : [],
@@ -87,6 +95,7 @@ export function ReportsPage() {
       requests: requests.status === 'fulfilled' ? requests.value : [],
       schedules: schedules.status === 'fulfilled' ? schedules.value : [],
     })
+    setEngineers(engineersResult.status === 'fulfilled' ? engineersResult.value : [])
     const failed = results.find((r): r is PromiseRejectedResult => r.status === 'rejected')
     setError(failed ? (failed.reason instanceof Error ? failed.reason.message : 'Some report data could not be loaded.') : '')
     setLoading(false)
@@ -204,6 +213,10 @@ export function ReportsPage() {
   }
 
   const { summary } = data
+  const engineerTickets = selectedEngineerId
+    ? data.tickets.filter((ticket) => ticket.assignedEngineer?.id === selectedEngineerId)
+    : []
+  const selectedEngineer = engineers.find((engineer) => engineer.id === selectedEngineerId)
   const show = (value: number | string | null | undefined, suffix = '') => (loading ? '…' : value === null || value === undefined ? '—' : `${value}${suffix}`)
   const periodLabel = periods.find((p) => p.days === days)?.label ?? `${days} days`
 
@@ -428,6 +441,66 @@ export function ReportsPage() {
           </div>
         </Card>
       )}
+      {!isEngineer && (
+        <Card className="mt-6 overflow-hidden">
+          <div className="flex flex-col gap-5 border-b p-5 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <div className="mb-2 flex items-center gap-2 text-blue-600"><BarChart3 className="h-4 w-4" /><span className="text-xs font-semibold uppercase tracking-[.16em]">Workload detail</span></div>
+              <h2 className="text-lg font-semibold tracking-tight">Engineer-wise tickets</h2>
+              <p className="mt-1 text-sm text-slate-500">Choose an engineer to view their assigned ticket history.</p>
+            </div>
+            <label className="w-full text-xs font-semibold sm:max-w-sm">
+              Engineer
+              <Select
+                searchable
+                aria-label="Filter tickets by engineer"
+                searchPlaceholder="Search engineers…"
+                className="mt-2 h-11 w-full"
+                value={selectedEngineerId}
+                onValueChange={setSelectedEngineerId}
+                disabled={loading || engineers.length === 0}
+              >
+                <option value="">Select an engineer</option>
+                {engineers.map((engineer) => <option key={engineer.id} value={engineer.id}>{engineer.name} · {engineer.organization}</option>)}
+              </Select>
+            </label>
+          </div>
+          {selectedEngineerId ? (
+            <>
+              <div className="flex flex-col gap-1 border-b bg-slate-50/70 px-5 py-3 dark:bg-slate-900/40 sm:flex-row sm:items-center sm:justify-between">
+                <span className="text-sm font-semibold">{selectedEngineer?.name ?? 'Selected engineer'}{selectedEngineer ? ` · ${selectedEngineer.organization}` : ''}</span>
+                <span className="text-xs text-slate-500">{engineerTickets.length} ticket{engineerTickets.length === 1 ? '' : 's'} assigned</span>
+              </div>
+              {loading ? <EmptyText text="Loading tickets…" /> : engineerTickets.length === 0 ? (
+                <EmptyText text="No tickets are assigned to this engineer." />
+              ) : (
+                <Table>
+                  <THead><TR><TH>Ticket</TH><TH>Equipment</TH><TH>Service</TH><TH>Priority</TH><TH>Status</TH><TH>Created</TH><TH>Due</TH><TH>Closed</TH></TR></THead>
+                  <TBody>
+                    {engineerTickets.map((ticket) => (
+                      <TR key={ticket.id}>
+                        <TD><Link className="font-semibold text-blue-600 hover:text-blue-700" href={`/tickets/${ticket.id}`}>{ticket.ticketNo}</Link></TD>
+                        <TD><div className="font-medium">{ticket.equipment?.assetNo ?? '—'}</div><div className="mt-0.5 text-xs text-slate-500">{ticket.equipment?.equipmentType ?? '—'}</div></TD>
+                        <TD>{ticket.serviceType}</TD>
+                        <TD>{ticket.priority}</TD>
+                        <TD><StatusBadge status={ticket.status} /></TD>
+                        <TD>{ticket.createdAt?.slice(0, 10) ?? '—'}</TD>
+                        <TD>{ticket.dueDate?.slice(0, 10) ?? '—'}</TD>
+                        <TD>{ticket.closedDate?.slice(0, 10) ?? '—'}</TD>
+                      </TR>
+                    ))}
+                  </TBody>
+                </Table>
+              )}
+            </>
+          ) : (
+            <div className="grid min-h-36 place-items-center px-5 py-8 text-center">
+              <div><div className="text-sm font-medium">Select an engineer to get started</div><p className="mt-1 text-xs text-slate-500">Their assigned tickets will appear here.</p></div>
+            </div>
+          )}
+        </Card>
+      )}
+
     </>
   )
 }
