@@ -186,7 +186,7 @@ export function ReportsPage() {
   }, [data, days])
 
   const exportCsv = () => {
-    const header = ['Ticket', 'Service type', 'Asset', 'Equipment type', 'Status', 'Priority', 'Created', 'Due', 'Closed', 'Downtime (h)', 'Closed on time']
+    const header = ['Ticket', 'Service type', 'Asset', 'Biman serial number', 'TLD serial number', 'Equipment type', 'Status', 'Priority', 'Created', 'Due', 'Closed', 'Downtime (h)', 'Closed on time']
     const since = Date.now() - days * DAY
     const rows = data.tickets
       .filter((t) => inRange(t.createdAt, since) || inRange(t.closedDate, since))
@@ -194,6 +194,8 @@ export function ReportsPage() {
         t.ticketNo,
         t.serviceType,
         t.equipment?.assetNo,
+        t.equipment?.bimanSerialNo,
+        t.equipment?.tldSerialNo,
         t.equipment?.equipmentType,
         t.status,
         t.priority,
