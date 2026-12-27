@@ -9,6 +9,8 @@ import {
   Box,
   CalendarClock,
   ClipboardList,
+  ChevronLeft,
+  ChevronRight,
   FileText,
   Gauge,
   LayoutDashboard,
@@ -87,20 +89,24 @@ function useToday() {
 const Sidebar = memo(function Sidebar({
   pathname,
   open,
+  collapsed,
   organization,
   canViewUsers,
   canAccessArchive,
   unread,
   onClose,
+  onToggleCollapse,
   onSignOut,
 }: {
   pathname: string;
   open: boolean;
+  collapsed: boolean;
   organization: string;
   canViewUsers: boolean;
   canAccessArchive: boolean;
   unread: number;
   onClose: () => void;
+  onToggleCollapse: () => void;
   onSignOut: () => void;
 }) {
   const adminItems = [
@@ -111,33 +117,37 @@ const Sidebar = memo(function Sidebar({
   return (
     <aside
       className={cn(
-        "fixed inset-y-0 left-0 z-50 flex w-[252px] flex-col overflow-hidden border border-white bg-white text-slate-800 shadow-soft transition-transform duration-200 ease-out lg:inset-y-4 lg:left-4 lg:z-40 lg:w-[228px] lg:translate-x-0 lg:rounded-[28px]",
+        "fixed inset-y-0 left-0 z-50 flex w-[252px] flex-col overflow-hidden border border-white bg-white text-slate-800 shadow-soft transition-[width,transform] duration-200 ease-out lg:inset-y-4 lg:left-4 lg:z-40 lg:translate-x-0 lg:rounded-[28px]",
+        collapsed ? "lg:w-16" : "lg:w-[228px]",
         open ? "translate-x-0" : "-translate-x-full",
       )}
     >
-      <div className="flex h-24 shrink-0 items-center justify-between px-5">
-        <Link href="/dashboard" className="flex items-center gap-3">
+      <div className={cn("relative flex h-24 shrink-0 items-center justify-between", collapsed ? "px-2 lg:justify-center lg:pt-5" : "px-5")}>
+        <Link href="/dashboard" className={cn("flex items-center gap-3", collapsed && "lg:gap-0")} title={collapsed ? "NGGL Ground operations" : undefined}>
           <div className="grid h-11 w-11 place-items-center rounded-2xl bg-blue-600 text-white shadow-lg shadow-blue-600/20"><Plane className="h-6 w-6" aria-hidden="true" /></div>
-          <div>
+          <div className={cn(collapsed && "lg:hidden")}>
             <div className="text-lg font-bold tracking-tight">NGGL<span className="text-blue-600">.</span></div>
             <div className="text-[9px] font-semibold uppercase tracking-[.18em] text-slate-500">Ground operations</div>
           </div>
         </Link>
+        <button type="button" className={cn("hidden rounded-lg p-1 text-slate-500 hover:bg-blue-50 hover:text-blue-600 lg:block", collapsed && "absolute left-1/2 top-1 z-10 grid h-6 w-6 -translate-x-1/2 place-items-center rounded-full border border-slate-200 bg-white shadow-sm")} onClick={onToggleCollapse} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} title={collapsed ? "Expand sidebar" : "Collapse sidebar"}>
+          {collapsed ? <ChevronRight className="h-3.5 w-3.5" /> : <ChevronLeft className="h-4 w-4" />}
+        </button>
         <button type="button" className="rounded-lg p-1 text-slate-500 hover:text-blue-600 lg:hidden" onClick={onClose} aria-label="Close menu">
           <X className="h-5 w-5" />
         </button>
       </div>
-      <div className="mx-4 mb-5 flex shrink-0 items-center gap-3 rounded-2xl border border-blue-100 bg-blue-50/60 px-3 py-3">
+      <div className={cn("mx-4 mb-5 flex shrink-0 items-center gap-3 rounded-2xl border border-blue-100 bg-blue-50/60 px-3 py-3", collapsed && "lg:mx-2 lg:justify-center lg:px-1")} title={collapsed ? (organization === "Biman" ? "Biman Bangladesh" : "NGGL") : undefined}>
         <span className="grid h-9 w-9 place-items-center rounded-xl bg-white text-[11px] font-bold text-blue-700">DAC</span>
-        <div>
+        <div className={cn(collapsed && "lg:hidden")}>
           <div className="text-[9px] font-semibold uppercase tracking-widest text-slate-500">Workspace</div>
           <div className="mt-1 text-xs font-semibold">{organization === "Biman" ? "Biman Bangladesh" : "NGGL"}</div>
         </div>
       </div>
-      <nav className="sidebar-nav-scroll flex-1 space-y-6 overflow-y-auto px-3 pb-4">
+      <nav className={cn("sidebar-nav-scroll flex-1 space-y-6 overflow-y-auto px-3 pb-4", collapsed && "lg:px-2")}>
         {sections.map((section) => (
           <div key={section.group}>
-            <div className="px-3 pb-2 text-[10px] font-semibold uppercase tracking-[.18em] text-slate-500">{section.group}</div>
+            <div className={cn("px-3 pb-2 text-[10px] font-semibold uppercase tracking-[.18em] text-slate-500", collapsed && "lg:hidden")}>{section.group}</div>
             <div className="space-y-1">
               {section.items.map(({ label, href, icon: Icon }) => {
                 const active = pathname === href || pathname.startsWith(href + "/");
@@ -146,16 +156,18 @@ const Sidebar = memo(function Sidebar({
                     key={href}
                     href={href}
                     onClick={onClose}
+                    title={collapsed ? label : undefined}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-colors",
+                      "relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-colors",
+                      collapsed && "lg:justify-center lg:px-0",
                       active ? "bg-blue-600 text-white shadow-md shadow-blue-600/20" : "text-slate-600 hover:bg-blue-50 hover:text-blue-700",
                     )}
                   >
                     <Icon className="h-4 w-4" />
-                    {label}
+                    <span className={cn(collapsed && "lg:hidden")}>{label}</span>
                     {href === "/notifications" && unread > 0 ? (
-                      <span className="ml-auto rounded-full bg-rose-400 px-1.5 py-0.5 text-[10px] text-white">{unread > 99 ? "99+" : unread}</span>
+                      <span className={cn("ml-auto rounded-full bg-rose-400 px-1.5 py-0.5 text-[10px] text-white", collapsed && "lg:absolute lg:-right-1 lg:-top-1 lg:ml-0 lg:px-1")}>{unread > 99 ? "99+" : unread}</span>
                     ) : null}
                   </Link>
                 );
@@ -164,14 +176,14 @@ const Sidebar = memo(function Sidebar({
           </div>
         ))}
       </nav>
-      <div className="relative mx-3 mb-3 shrink-0 overflow-hidden rounded-2xl bg-gradient-to-br from-blue-50 to-sky-100 p-4">
+      <div className={cn("relative mx-3 mb-3 shrink-0 overflow-hidden rounded-2xl bg-gradient-to-br from-blue-50 to-sky-100 p-4", collapsed && "lg:mx-2 lg:flex lg:justify-center lg:px-1")}>
         <AirlinerSilhouette className="pointer-events-none absolute -right-5 -top-4 w-28 rotate-[30deg] text-blue-600/15" />
-        <div className="relative mb-4">
+        <div className={cn("relative mb-4", collapsed && "lg:hidden")}>
           <div className="text-[10px] font-bold uppercase tracking-[.16em] text-blue-700">Ground control</div>
           <div className="mt-1 text-xs text-slate-600">Precision on the ground.</div>
         </div>
-        <button type="button" onClick={onSignOut} className="relative flex items-center gap-2 rounded-lg text-xs font-medium text-slate-600 transition-colors hover:text-blue-700">
-          <LogOut className="h-3.5 w-3.5" /> Log out
+        <button type="button" onClick={onSignOut} aria-label="Log out" title={collapsed ? "Log out" : undefined} className={cn("relative flex items-center gap-2 rounded-lg text-xs font-medium text-slate-600 transition-colors hover:text-blue-700", collapsed && "lg:justify-center")}>
+          <LogOut className="h-3.5 w-3.5" /><span className={cn(collapsed && "lg:hidden")}>Log out</span>
         </button>
       </div>
     </aside>
@@ -183,6 +195,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const { role, user, loading, mustChangePassword, clearSession } = useRole();
   const [mobile, setMobile] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const { unread } = useNotifications();
   const today = useToday();
   const canViewUsers = role === "Super Admin" || role === "Manager" || role === "Biman Admin";
@@ -220,19 +233,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="relative min-h-screen bg-[#eef2fb]">
-      <AviationBackdrop className="fixed z-0 lg:left-[252px]" />
+      <AviationBackdrop className={cn("fixed z-0 transition-[left] duration-200", sidebarCollapsed ? "lg:left-[80px]" : "lg:left-[252px]")} />
       <Sidebar
         pathname={pathname}
         open={mobile}
+        collapsed={sidebarCollapsed}
         organization={user.organization}
         canViewUsers={canViewUsers}
         canAccessArchive={canAccessArchive}
         unread={unread}
         onClose={closeMobile}
+        onToggleCollapse={() => setSidebarCollapsed((value) => !value)}
         onSignOut={signOut}
       />
       {mobile && <div className="fixed inset-0 z-40 bg-slate-950/40 backdrop-blur-sm lg:hidden" onClick={closeMobile} aria-hidden="true" />}
-      <div className="relative z-10 lg:pl-[252px]">
+      <div className={cn("relative z-10 transition-[padding] duration-200", sidebarCollapsed ? "lg:pl-24" : "lg:pl-[252px]")}>
         <header className="sticky top-0 z-30 flex h-[76px] items-center justify-between gap-3 bg-[#eef2fb]/90 px-5 backdrop-blur-xl lg:px-8">
           <div className="flex items-center gap-3">
             <button
