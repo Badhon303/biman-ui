@@ -1,6 +1,5 @@
 "use client";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
 import {
   ArrowUpRight,
@@ -9,11 +8,10 @@ import {
   ChevronRight,
   CircleAlert,
   Clock3,
-  Plus,
   Search,
   Plane,
-  Radar,
 } from "lucide-react";
+import Image from "next/image";
 import { Card } from "@/components/ui/card";
 import { Kpi } from "@/components/dashboard/kpi";
 import { AirlinerSilhouette } from "@/components/aviation-backdrop";
@@ -26,7 +24,6 @@ const TicketChart = dynamic(() => import("@/components/dashboard/charts").then((
 import { StatusBadge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { useRole } from "@/components/role-context";
-import { Button } from "@/components/ui/button";
 import { apiRequest } from "@/lib/api-client";
 import {
   ApiEquipment,
@@ -86,11 +83,6 @@ const labelFromEnum = (value: string) =>
     ? value.toLowerCase().replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())
     : value;
 
-function greeting() {
-  const hour = new Date().getHours();
-  return hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
-}
-
 function useDashboardData() {
   const [data, setData] = useState<DashboardData>(emptyData);
   const [loading, setLoading] = useState(true);
@@ -138,8 +130,7 @@ function useDashboardData() {
 }
 
 export default function Dashboard() {
-  const { role, user } = useRole();
-  const router = useRouter();
+  const { role } = useRole();
   const [search, setSearch] = useState("");
   const { data, loading, error } = useDashboardData();
   const { equipment, tickets, requests, schedules, notifications } = data;
@@ -178,13 +169,6 @@ export default function Dashboard() {
       : equipment;
   }, [equipment, deferredSearch]);
   const show = (value: number | string) => (loading ? "…" : value);
-  const canCreateTicket = role === "Super Admin" || role === "Manager" || role === "Biman Admin";
-  const createTicket = canCreateTicket ? (
-    <Button onClick={() => router.push("/tickets")}>
-      <Plus className="h-4 w-4" />
-      Create ticket
-    </Button>
-  ) : undefined;
   const errorBanner = error ? (
     <div className="mb-6 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-300">
       {error}
@@ -204,11 +188,7 @@ export default function Dashboard() {
     const openAssigned = stats.openTickets;
     return (
       <>
-        <PageIntro
-          eyebrow="Engineer workspace"
-          title={`${greeting()}, ${(user?.name ?? "").split(" ")[0]}.`}
-          subtitle="Your assigned work, equipment requests and upcoming V-Service schedules, all in one place."
-        />
+        <OperationsShowcase />
         {errorBanner}
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <Kpi colorful
@@ -253,12 +233,7 @@ export default function Dashboard() {
   if (role === "Biman Admin")
     return (
       <>
-        <PageIntro
-          eyebrow="Biman admin workspace"
-          title="Approvals, without the busywork."
-          subtitle="Create tickets, keep equipment requests moving and track V-Service readiness."
-          action={createTicket}
-        />
+        <OperationsShowcase />
         {errorBanner}
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <Kpi colorful featured label="Pending approvals" value={show(stats.pendingRequests.length)} icon="box" color="amber" href="/requests" />
@@ -299,12 +274,7 @@ export default function Dashboard() {
 
   return (
     <>
-      <PageIntro
-        eyebrow={role === "Manager" ? "Manager workspace" : "Operations overview"}
-        title="Maintenance command center"
-        subtitle="A live view of equipment readiness across Biman’s ground operations."
-        action={createTicket}
-      />
+      <OperationsShowcase />
       {errorBanner}
       <div className="grid gap-5 xl:grid-cols-[1.65fr_1fr]">
         <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3">
@@ -530,40 +500,42 @@ function AttentionNeeded({ rows, loading }: { rows: AppNotification[]; loading: 
   );
 }
 
-function PageIntro({
-  eyebrow,
-  title,
-  subtitle,
-  action,
-}: {
-  eyebrow: string;
-  title: string;
-  subtitle: string;
-  action?: React.ReactNode;
-}) {
+const operationPhotos = [
+  { src: "/assets/WhatsApp%20Image%202026-12-26%20at%2010.20.25%20AM%20(1).jpeg", alt: "Biman aircraft and ground crew at the gate" },
+  { src: "/assets/WhatsApp%20Image%202026-12-26%20at%2010.20.25%20AM%20(2).jpeg", alt: "Aircraft tug ready on the apron" },
+  { src: "/assets/WhatsApp%20Image%202026-12-26%20at%2010.20.26%20AM.jpeg", alt: "Cargo loading for a Biman flight" },
+];
+
+function OperationsShowcase() {
+  const [activeSlide, setActiveSlide] = useState(0);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setActiveSlide((current) => (current + 1) % operationPhotos.length);
+    }, 5000);
+    return () => window.clearInterval(timer);
+  }, []);
+
   return (
-    <section className="relative mb-5 isolate overflow-hidden rounded-[28px] border border-white bg-gradient-to-r from-white via-[#f5f9ff] to-[#dbeafe] p-6 shadow-[0_8px_32px_-20px_rgba(37,99,235,0.25)] sm:p-8">
-      <div className="pointer-events-none absolute inset-y-0 right-0 w-[45%] overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_30%)]" aria-hidden="true">
-        <div className="absolute -right-12 -top-24 h-96 w-96 rounded-full border border-blue-300/30" />
-        <div className="absolute -right-4 -top-16 h-80 w-80 rounded-full border border-dashed border-blue-400/30" />
-        <svg viewBox="0 0 400 260" className="absolute inset-0 h-full w-full text-blue-400/50" fill="none">
-          <path d="M-20 240C100 260 90 100 230 135S360 100 420-20" stroke="currentColor" strokeDasharray="4 7" />
-        </svg>
-        <AirlinerSilhouette illustrated className="absolute -right-12 -top-7 w-64 rotate-[32deg] text-white drop-shadow-[0_16px_12px_rgba(37,99,235,0.25)] sm:right-4 sm:w-72 lg:right-10" />
-        <AirlinerSilhouette className="absolute bottom-7 left-[25%] w-12 rotate-[32deg] text-blue-500/40" />
-        <AirlinerSilhouette className="absolute right-5 top-6 w-8 rotate-[32deg] text-blue-600/40" />
-        <span className="absolute bottom-5 right-6 hidden font-mono text-[9px] tracking-[.22em] text-blue-700/70 sm:block">DAC / GROUND OPERATIONS</span>
+    <section aria-label="Ground operations showcase" className="mb-5 grid gap-2.5 rounded-[28px] border border-slate-200/70 bg-white p-2.5 shadow-[0_12px_36px_-22px_rgba(15,23,42,0.34)] sm:gap-3 sm:p-3 lg:h-[282px] lg:grid-cols-[1.12fr_.88fr]">
+      <div className="group relative min-h-[230px] overflow-hidden rounded-[20px] bg-slate-900 sm:min-h-[280px] lg:min-h-0">
+        <video className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-[1.025]" autoPlay muted loop playsInline preload="metadata" poster="/assets/WhatsApp%20Image%202026-12-26%20at%2010.20.25%20AM%20(1).jpeg" aria-label="Ground support equipment operating beside an aircraft">
+          <source src="/assets/WhatsApp%20Video%202026-12-26%20at%2010.20.29%20AM.mp4" type="video/mp4" />
+        </video>
       </div>
-      <div className="relative max-w-[82%] sm:max-w-[65%]">
-        <div className="mb-4 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[.18em] text-blue-700">
-          <Radar className="h-4 w-4 shrink-0" />
-          {eyebrow}
-        </div>
-        <h1 className="text-2xl font-semibold leading-tight tracking-tight text-slate-900 sm:text-[30px]">{title}</h1>
-        <p className="mt-2 max-w-lg text-sm leading-6 text-slate-600">{subtitle}</p>
-        <div className="mt-5 flex flex-wrap items-center gap-4">
-          {action}
-          <span className="inline-flex items-center gap-2 text-[10px] font-semibold uppercase tracking-widest text-blue-700"><Plane className="h-3.5 w-3.5" /> Precision on the ground</span>
+      <div className="relative min-h-[190px] overflow-hidden rounded-[20px] bg-slate-900 sm:min-h-[230px] lg:min-h-0" aria-label="Ground operations photos">
+        <Image key={operationPhotos[activeSlide].src} src={operationPhotos[activeSlide].src} alt={operationPhotos[activeSlide].alt} fill sizes="(max-width: 1024px) 100vw, 40vw" className="object-cover transition-opacity duration-500" />
+        <div className="absolute inset-x-0 bottom-0 flex justify-center gap-2 bg-gradient-to-t from-slate-950/45 to-transparent pb-3 pt-8" aria-label="Choose a photo">
+          {operationPhotos.map((slide, index) => (
+            <button
+              key={slide.src}
+              type="button"
+              aria-label={`Show photo ${index + 1}`}
+              aria-pressed={activeSlide === index}
+              onClick={() => setActiveSlide(index)}
+              className={`h-2 rounded-full transition-all ${activeSlide === index ? "w-6 bg-white" : "w-2 bg-white/60 hover:bg-white"}`}
+            />
+          ))}
         </div>
       </div>
     </section>
