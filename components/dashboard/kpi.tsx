@@ -23,7 +23,7 @@ export function Kpi({ label, value, delta, icon, color = 'blue', href, featured 
   const colored = colorful || featured
   const tone = colorful ? color : 'blue'
   const card = (
-    <Card className={cn('relative h-full min-h-[172px] overflow-hidden p-5', colored && cn(cardColors[tone], 'text-white'), href && 'transition duration-200 hover:-translate-y-0.5 hover:shadow-lg motion-reduce:transform-none')}>
+    <Card className={cn('relative h-full min-h-[172px] overflow-hidden p-6', colored && cn(cardColors[tone], 'text-white'), href && 'transition duration-200 hover:-translate-y-0.5 hover:shadow-lg motion-reduce:transform-none')}>
       <div className="pointer-events-none absolute inset-y-0 right-0 w-24 overflow-hidden" aria-hidden="true">
         <div className={cn('absolute -right-10 top-7 h-40 w-40 rounded-full border border-dashed', colored ? 'border-white/20' : 'border-blue-100')} />
         <AirlinerSilhouette className={cn('absolute -right-4 top-10 w-28 rotate-[32deg]', colored ? 'text-white/10' : 'text-blue-600/[0.07]')} />
@@ -32,9 +32,9 @@ export function Kpi({ label, value, delta, icon, color = 'blue', href, featured 
         <div className={cn('mb-5 grid h-10 w-10 place-items-center rounded-2xl', colored ? 'bg-white/20 text-white' : iconColors[color])}><Icon className="h-[18px] w-[18px]" /></div>
         {href && <ArrowUpRight aria-hidden="true" className={cn('h-4 w-4', colored ? 'text-white/70' : 'text-slate-400')} />}
       </div>
-      <div className="relative text-[30px] font-semibold leading-none tracking-tight tabular-nums">{value}</div>
-      <div className={cn('relative mt-2 text-xs font-medium', colored ? 'text-white/90' : 'text-slate-600')}>{label}</div>
-      {delta && <div className={cn('relative mt-3 inline-flex rounded-full px-2 py-1 text-[10px] font-semibold', colored ? 'bg-white/20 text-white' : 'bg-blue-50 text-blue-700')}>{delta}</div>}
+      <div className="relative text-[48px] font-semibold leading-none tracking-tight tabular-nums xl:text-[56px]">{value}</div>
+      <div className={cn('relative mt-3 text-[18px] font-semibold leading-snug', colored ? 'text-white/90' : 'text-slate-600')}>{label}</div>
+      {delta && <div className={cn('relative mt-4 inline-flex rounded-full px-3 py-1.5 text-[14px] font-semibold', colored ? 'bg-white/20 text-white' : 'bg-blue-50 text-blue-700')}>{delta}</div>}
     </Card>
   )
   return href ? <Link href={href} className="block min-w-0 rounded-[24px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-600">{card}</Link> : card
